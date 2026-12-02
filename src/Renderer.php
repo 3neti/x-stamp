@@ -77,6 +77,17 @@ final class Renderer
         return $layers;
     }
 
+    /**
+     * Returns only the immutable layers belonging to the design itself.
+     * Runtime slot content and images are deliberately omitted.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function staticArtworkLayout(Design $design): array
+    {
+        return $this->layout($design->withLayers($this->staticArtworkLayers($design)));
+    }
+
     /** @param array<string, string> $slots @param array<string, string> $images */
     public function svg(Design $design, array $slots = [], array $images = [], bool $background = true): string
     {
@@ -104,6 +115,11 @@ final class Renderer
         }
 
         return $svg.'</svg>';
+    }
+
+    public function staticArtworkSvg(Design $design): string
+    {
+        return $this->svg($design->withLayers($this->staticArtworkLayers($design)));
     }
 
     /** @param array<string, string> $slots @param array<string, string> $images */
@@ -213,6 +229,20 @@ final class Renderer
         imagedestroy($image);
 
         return $contents ?: throw new RuntimeException('Cannot encode Stamp image.');
+    }
+
+    public function staticArtworkPng(Design $design): string
+    {
+        return $this->png($design->withLayers($this->staticArtworkLayers($design)));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function staticArtworkLayers(Design $design): array
+    {
+        return array_values(array_filter(
+            $design->document['layers'],
+            static fn (array $layer): bool => ! array_key_exists('slot', $layer),
+        ));
     }
 
     private function textWidth(Design $design, string $text, float $size): float

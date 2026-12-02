@@ -33,6 +33,23 @@ it('escapes slot markup instead of executing it', function () {
     expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>');
 });
 
+it('renders static artwork without dynamic Stamp slots or images', function () {
+    $renderer = new Renderer;
+    $design = stampCatalog()->resolve('steampunk', 1);
+
+    $svg = $renderer->staticArtworkSvg($design);
+    $png = $renderer->staticArtworkPng($design);
+
+    foreach ($renderer->staticArtworkLayout($design) as $layer) {
+        expect($layer)->not->toHaveKey('slot');
+    }
+
+    expect($svg)
+        ->not->toContain('Pay Code', '₱1,234.56', 'NetBank')
+        ->and(getimagesizefromstring($png))
+        ->toMatchArray([0 => 1200, 1 => 630]);
+});
+
 it('wraps long text within its box and truncates overflow consistently', function () {
     $design = stampCatalog()->resolve('cats', 1);
     $layers = (new Renderer)->layout($design, ['purpose' => str_repeat('Long recipient words ', 40)]);
